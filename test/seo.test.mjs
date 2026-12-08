@@ -20,7 +20,7 @@ test('missing-page status is preserved and previews, API and operational JSON st
 });
 
 import {approvedIndexPaths,isIndexable,indexingEnabled} from '../src/indexing.mjs';
-import {site} from '../src/catalog.mjs';
+import {site,coverage} from '../src/catalog.mjs';
 test('indexing release and sitemap agree exactly; unapproved and utility pages remain noindex',()=>{
  const info=JSON.parse(readFileSync('dist/build-info.json','utf8'));
  const sitemap=readFileSync('dist/sitemap.xml','utf8');
@@ -36,5 +36,9 @@ test('indexing release and sitemap agree exactly; unapproved and utility pages r
  for(const path of ['/privacy/','/photo-credits/','/404.html','/api/leads'])assert.equal(isIndexable(path,true),false);
  assert.equal(indexingEnabled('false'),false);assert.equal(isIndexable('/',false),false);
  assert.ok(readFileSync('dist/404.html','utf8').includes('noindex,follow'));
- for(const path of approvedIndexPaths)if(path.split('/').filter(Boolean).length===2){const slug=path.split('/')[2];assert.ok(site.towns[slug].resource,slug);}
+ // The full release includes reviewed towns with an explicit no-link fallback.
+ const localPaths=site.pages.map(p=>`/${p.service}/${p.town}/`);
+ assert.equal(localPaths.length,coverage.towns.length*4);
+ for(const path of localPaths)assert.ok(approvedIndexPaths.has(path),path);
+ assert.equal(approvedIndexPaths.size,localPaths.length+8);
 });
